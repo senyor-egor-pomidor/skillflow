@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, Filter, Plus } from 'lucide-react';
 import { DEPARTMENTS, type Employee, type EmployeeStatus } from '../../data/mockData';
-import { useAppState } from '../../context/AppStateContext';
+import { useAppState } from '../../context/appState';
 import { EmptyStateCard, ErrorStateBanner, TableSkeleton } from '../EdgeStateViews';
 import { StatusBadge } from '../common/StatusBadge';
 
@@ -85,7 +85,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
         style={{ borderColor: 'var(--border-default)' }}
       >
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <div className="relative min-w-0 basis-full sm:min-w-48 sm:flex-1 sm:max-w-xs">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
               style={{ color: 'var(--text-muted)' }}
@@ -94,8 +94,8 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Поиск по имени, роли или email..."
-              className="sf-input w-full border pl-9 pr-3 text-sm outline-none transition-colors focus:ring-2"
+              aria-label="Поиск сотрудников" placeholder="Поиск по имени, роли или email..."
+              className="sf-input min-h-11 w-full border pl-9 pr-3 text-sm outline-none transition-colors focus:ring-2"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-default)',
@@ -104,13 +104,13 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Filter className="hidden h-4 w-4 sm:block" style={{ color: 'var(--text-muted)' }} />
             <select
               aria-label="Фильтр по отделу"
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="rounded-lg border px-3 py-2 text-sm outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm outline-none"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-default)',
@@ -129,7 +129,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
               aria-label="Фильтр по статусу"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'Все' | EmployeeStatus)}
-              className="rounded-lg border px-3 py-2 text-sm outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border px-2 py-2 text-sm outline-none"
               style={{
                 backgroundColor: 'var(--bg-canvas)',
                 borderColor: 'var(--border-default)',
@@ -161,7 +161,38 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      {filteredEmployees.length === 0 && (
+        <p className="px-4 py-8 text-center text-sm text-[var(--text-secondary)] md:hidden" role="status">
+          По выбранным фильтрам сотрудников нет
+        </p>
+      )}
+      <ul aria-label="Сотрудники" className="divide-y divide-[var(--border-default)] md:hidden">
+        {filteredEmployees.map(emp => (
+          <li key={emp.id} className="p-3">
+            <button
+              type="button"
+              onClick={() => onSelectEmployee(emp)}
+              className="block w-full rounded-md px-2 py-2 text-left hover:bg-[var(--bg-subtle)]"
+            >
+              <span className="flex flex-wrap items-start justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="block font-semibold">{emp.name}</span>
+                  <span className="block text-xs text-[var(--text-secondary)]">{emp.role} · {emp.department}</span>
+                </span>
+                <StatusBadge status={emp.status} />
+              </span>
+              <span className="mt-3 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <span>Прогресс</span>
+                <span aria-hidden="true" className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <span className="block h-full rounded-full bg-[var(--accent-primary)]" style={{ width: `${emp.progress}%` }} />
+                </span>
+                <span className="font-mono-kpi font-semibold">{emp.progress}%</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr
@@ -172,7 +203,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
                 color: 'var(--text-secondary)',
               }}
             >
-              <th className="px-4 py-3">Сотрудник</th>
+              <th scope="col" className="w-[30%] px-4 py-3">Сотрудник</th>
               <th className="hidden px-4 py-3 md:table-cell">Отдел</th>
               <th className="px-4 py-3">Статус</th>
               <th className="px-4 py-3">
@@ -187,7 +218,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
                   {sortDirection === 'asc' && <ArrowUp className="h-3.5 w-3.5" />}
                 </button>
               </th>
-              <th className="hidden px-4 py-3 lg:table-cell">Ментор</th>
+              <th className="hidden px-4 py-3 xl:table-cell">Ментор</th>
               <th className="hidden px-4 py-3 text-right sm:table-cell">XP</th>
             </tr>
           </thead>
@@ -214,10 +245,10 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
                         {emp.initials}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                          {emp.name}
+                        <p className="break-words text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                          <button type="button" className="text-left" onClick={event => {event.stopPropagation(); onSelectEmployee(emp);}}>{emp.name}</button>
                         </p>
-                        <p className="truncate text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        <p className="break-words text-xs" style={{ color: 'var(--text-secondary)' }}>
                           {emp.role}
                         </p>
                       </div>
@@ -232,7 +263,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="h-2 w-20 overflow-hidden rounded-full sm:w-28"
+                        className="h-2 w-20 overflow-hidden rounded-full xl:w-28"
                         style={{ backgroundColor: 'var(--bg-subtle)' }}
                       >
                         <div
@@ -253,7 +284,7 @@ export const EmployeesTable: React.FC<EmployeesTableProps> = ({
                       </span>
                     </div>
                   </td>
-                  <td className="hidden px-4 py-3 text-sm lg:table-cell" style={{ color: 'var(--text-secondary)' }}>
+                  <td className="hidden px-4 py-3 text-sm xl:table-cell" style={{ color: 'var(--text-secondary)' }}>
                     {emp.mentor}
                   </td>
                   <td className="font-mono-kpi hidden px-4 py-3 text-right text-xs font-semibold sm:table-cell" style={{ color: 'var(--text-primary)' }}>

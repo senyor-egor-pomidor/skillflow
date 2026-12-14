@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, X } from 'lucide-react';
-import { useAppState } from '../context/AppStateContext';
+import { useAppState } from '../context/appState';
 
 export const ToastContainer: React.FC = () => {
   const { toast, dismissToast } = useAppState();
@@ -8,7 +8,7 @@ export const ToastContainer: React.FC = () => {
   if (!toast) return null;
 
   return (
-    <div className="fixed right-4 top-16 z-50 w-full max-w-sm">
+    <div className="fixed right-4 top-16 z-50 w-[calc(100%-2rem)] max-w-sm">
       <div
         role="status"
         className="flex items-start gap-3 rounded-xl border p-4 transition-all"

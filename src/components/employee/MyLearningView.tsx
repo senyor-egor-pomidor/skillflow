@@ -1,12 +1,13 @@
 import React from 'react';
 import { Flame, Trophy, Zap, ShieldCheck, Award, PlayCircle, Clock, CheckCircle2 } from 'lucide-react';
 import { type Course, EMPLOYEE_BADGES } from '../../data/mockData';
-import { useAppState } from '../../context/AppStateContext';
+import { useAppState } from '../../context/appState';
 import { EmployeeCoursesSkeleton, EmptyStateCard, ErrorStateBanner } from '../EdgeStateViews';
 import { StatusBadge } from '../common/StatusBadge';
 
 interface MyLearningViewProps {
   courses: Course[];
+  assignedIds: string[];
   xp: number;
   streakDays: number;
   onStartLesson: (courseId: string) => void;
@@ -15,7 +16,7 @@ interface MyLearningViewProps {
 const WEEK_DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 export const MyLearningView: React.FC<MyLearningViewProps> = ({
-  courses,
+  courses, assignedIds,
   xp,
   streakDays,
   onStartLesson,
@@ -40,10 +41,11 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
     );
   }
 
+  const assigned = courses.filter(c => assignedIds.includes(c.id));
   const totalProgress = Math.round(
-    courses.reduce((acc, c) => acc + c.progress, 0) / Math.max(courses.length, 1)
+    assigned.reduce((acc, c) => acc + c.progress, 0) / Math.max(assigned.length, 1)
   );
-  const completedCourses = courses.filter((c) => c.status === 'Завершён').length;
+  const completedCourses = assigned.filter((c) => c.status === 'Завершён').length;
   const nextLevelXp = 1500;
   const levelProgress = Math.min(100, Math.round((xp / nextLevelXp) * 100));
 
@@ -60,8 +62,24 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
     }
   };
 
+  const nextCourse = assignedIds.map(id => assigned.find(course => course.id === id))
+    .find(course => course && course.progress < 100);
   return (
     <div className="space-y-6">
+      {nextCourse && (
+        <section aria-labelledby="next-course-title" className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
+          <div className="min-w-0">
+            <h2 id="next-course-title" className="text-xs font-semibold text-[var(--accent-ink)]">Следующий шаг</h2>
+            <p className="mt-1 font-semibold">{nextCourse.title}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Прогресс {nextCourse.progress}%{nextCourse.dueDate && ` · срок ${nextCourse.dueDate}`}
+            </p>
+          </div>
+          <button type="button" onClick={() => onStartLesson(nextCourse.id)} className="sf-btn mt-3 min-h-11 w-full shrink-0 bg-[var(--accent-primary)] text-sm font-semibold text-white hover:bg-[var(--accent-hover)] sm:mt-0 sm:w-auto">
+            Открыть следующий урок
+          </button>
+        </section>
+      )}
       {/* Top 3 Gamification & Plan Cards */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Onboarding Plan Card */}
@@ -77,12 +95,12 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
             <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
               План онбординга
             </span>
-            <span className="font-mono-kpi text-sm font-bold" style={{ color: 'var(--accent-primary)' }}>
+            <span className="font-mono-kpi text-sm font-bold" style={{ color: 'var(--accent-ink)' }}>
               {totalProgress}%
             </span>
           </div>
           <p className="mt-2 text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-            {completedCourses} из {courses.length} курсов завершено
+            {completedCourses} из {assigned.length} назначенных курсов завершено
           </p>
           <div
             className="mt-3 h-2.5 w-full overflow-hidden rounded-full"
@@ -165,7 +183,7 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
             <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
               Опыт и уровень
             </span>
-            <Trophy className="h-4 w-4" style={{ color: 'var(--accent-primary)' }} />
+            <Trophy className="h-4 w-4" style={{ color: 'var(--accent-ink)' }} />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono-kpi text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -218,10 +236,10 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
                 {renderBadgeIcon(badge.iconName)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                <p className="break-words text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                   {badge.title}
                 </p>
-                <p className="truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                <p className="break-words text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                   {badge.description}
                 </p>
               </div>
@@ -234,7 +252,7 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
       <div>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-            Мои курсы и программы ({courses.length})
+            Назначения и каталог ({courses.length})
           </h2>
         </div>
 
@@ -266,7 +284,12 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
                 <h3 className="mt-3 text-base font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>
                   {course.title}
                 </h3>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                <p className="mt-1 text-xs">{assignedIds.includes(course.id) ? 'В учебном плане' : 'Каталог · самостоятельное обучение'}</p>
+                {assignedIds.includes(course.id) && course.dueDate && (
+                  <p className="mt-1 text-xs font-medium" style={{ color: 'var(--text-primary)' }}>Срок: {course.dueDate}</p>
+                )}
+                {course.comment && <p className="mt-1 [overflow-wrap:anywhere] text-xs">Комментарий: {course.comment}</p>}
+                  <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {course.description}
                 </p>
               </div>
@@ -277,7 +300,7 @@ export const MyLearningView: React.FC<MyLearningViewProps> = ({
                     <Clock className="h-3.5 w-3.5" />
                     {course.durationHours} ч · {course.lessonsCount} уроков
                   </span>
-                  <span className="font-mono-kpi font-semibold" style={{ color: 'var(--accent-primary)' }}>
+                  <span className="font-mono-kpi font-semibold" style={{ color: 'var(--accent-ink)' }}>
                     +{course.xpReward} XP
                   </span>
                 </div>

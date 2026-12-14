@@ -10,8 +10,8 @@ import {
   Briefcase,
   UserCheck,
 } from 'lucide-react';
-import { COURSES, type Course, EMPLOYEES, type Employee } from '../data/mockData';
-import { useAppState } from '../context/AppStateContext';
+import { COURSES, type Employee } from '../data/mockData';
+import { useAppState } from '../context/appState';
 import { ManagerDashboard } from '../components/manager/ManagerDashboard';
 import { EmployeesTable } from '../components/manager/EmployeesTable';
 import { EmployeeDrawer } from '../components/manager/EmployeeDrawer';
@@ -19,16 +19,18 @@ import { AssignTrainingModal } from '../components/manager/AssignTrainingModal';
 import { MyLearningView } from '../components/employee/MyLearningView';
 import { LessonPlayerView } from '../components/employee/LessonPlayerView';
 
+import {useDialog} from '../components/common/useDialog';
+import {projectDemo, type Assignment} from '../data/demo';
+import {useDemo, assign, finish, resetDemo} from '../context/useDemo';
+
 type ManagerTab = 'dashboard' | 'employees';
 type EmployeeTab = 'learning' | 'lesson';
 
 export const AppModulePage: React.FC = () => {
   const { role, setRole, showToast } = useAppState();
 
-  const [employees, setEmployees] = useState<Employee[]>(EMPLOYEES);
-  const [courses, setCourses] = useState<Course[]>(COURSES);
-  const [employeeXp, setEmployeeXp] = useState<number>(1240);
-  const [employeeStreak] = useState<number>(9);
+  const { data, warning } = useDemo();
+  const { employees, courses, learner } = React.useMemo(() => projectDemo(data), [data]);
 
   const [managerTab, setManagerTab] = useState<ManagerTab>('dashboard');
   const [employeeTab, setEmployeeTab] = useState<EmployeeTab>('learning');
@@ -39,72 +41,32 @@ export const AppModulePage: React.FC = () => {
   const [preselectedEmployeeId, setPreselectedEmployeeId] = useState<string | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [role, managerTab, employeeTab]);
+
+  const viewTitle = React.useRef<HTMLHeadingElement>(null);
+  const openEmployees = () => {
+    setManagerTab('employees');
+    requestAnimationFrame(() => viewTitle.current?.focus());
+  };
+  const menuRef = useDialog(mobileMenuOpen, () => setMobileMenuOpen(false));
+
   const openAssignModal = (empId?: string) => {
     setPreselectedEmployeeId(empId);
     setAssignModalOpen(true);
   };
 
-  const handleAssignTraining = ({
-    employeeId,
-    courseId,
-    dueDate,
-  }: {
-    employeeId: string;
-    courseId: string;
-    dueDate: string;
-    comment: string;
-  }) => {
-    const targetEmp = employees.find((e) => e.id === employeeId);
-    const targetCourse = courses.find((c) => c.id === courseId);
-    if (!targetEmp || !targetCourse) return;
-
-    const formattedDate = dueDate.split('-').reverse().join('.');
-    setEmployees((prev) =>
-      prev.map((emp) => {
-        if (emp.id !== employeeId) return emp;
-        const alreadyHas = emp.courseHistory.some((c) => c.courseId === courseId);
-        if (alreadyHas) return emp;
-        return {
-          ...emp,
-          courseHistory: [
-            {
-              courseId: targetCourse.id,
-              courseTitle: targetCourse.title,
-              status: 'В процессе',
-              progress: 0,
-              dueDate: formattedDate,
-            },
-            ...emp.courseHistory,
-          ],
-        };
-      })
-    );
-
+  const handleAssignTraining = async (payload: Assignment) => {
+    if (!await assign(payload)) return 'Этот курс уже есть в истории сотрудника.';
     setAssignModalOpen(false);
-    showToast(
-      'Обучение успешно назначено',
-      `${targetEmp.name}: курс «${targetCourse.title}» (дедлайн ${formattedDate})`
-    );
+    showToast('Обучение назначено', employees.find(e => e.id === payload.employeeId)?.name);
+    return '';
   };
 
   const handleStartLesson = (courseId: string) => {
     setActiveCourseId(courseId);
     setEmployeeTab('lesson');
-  };
-
-  const handleCompleteQuiz = (courseId: string, earnedXp: number) => {
-    setEmployeeXp((prev) => prev + earnedXp);
-    setCourses((prev) =>
-      prev.map((c) => {
-        if (c.id !== courseId) return c;
-        const nextProgress = Math.min(100, Math.max(c.progress + 25, 100));
-        return {
-          ...c,
-          progress: nextProgress,
-          status: nextProgress === 100 ? 'Завершён' : 'В процессе',
-        };
-      })
-    );
   };
 
   const activeCourse = courses.find((c) => c.id === activeCourseId) ?? courses[0];
@@ -133,11 +95,12 @@ export const AppModulePage: React.FC = () => {
           <p className="text-[11px] font-medium uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
             Текущая роль
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg p-1" style={{ backgroundColor: 'var(--bg-subtle)' }}>
+          <div role="group" aria-label="Роль пользователя" className="mt-2 grid grid-cols-2 gap-1 rounded-lg p-1" style={{ backgroundColor: 'var(--bg-subtle)' }}>
             <button
               type="button"
+              aria-pressed={role === 'manager'}
               onClick={() => setRole('manager')}
-              className="flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-semibold transition-all"
+              className="flex items-center justify-center min-h-9 gap-1 rounded-md py-1.5 text-[11px] font-semibold transition-all"
               style={{
                 backgroundColor: role === 'manager' ? 'var(--bg-surface)' : 'transparent',
                 color: role === 'manager' ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -148,8 +111,9 @@ export const AppModulePage: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={role === 'employee'}
               onClick={() => setRole('employee')}
-              className="flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-semibold transition-all"
+              className="flex items-center justify-center min-h-9 gap-1 rounded-md py-1.5 text-[11px] font-semibold transition-all"
               style={{
                 backgroundColor: role === 'employee' ? 'var(--bg-surface)' : 'transparent',
                 color: role === 'employee' ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -162,7 +126,7 @@ export const AppModulePage: React.FC = () => {
         </div>
 
         {/* Navigation */}
-        <nav className="space-y-1">
+        <nav aria-label="Разделы продукта" className="space-y-1">
           <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
             {role === 'manager' ? 'Управление обучением' : 'Кабинет сотрудника'}
           </p>
@@ -178,10 +142,11 @@ export const AppModulePage: React.FC = () => {
                       setManagerTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                    aria-current={active ? 'page' : undefined}
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
                     style={{
                       backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                      color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                      color: active ? 'var(--accent-ink)' : 'var(--text-secondary)',
                     }}
                   >
                     <Icon className="h-4 w-4" />
@@ -200,10 +165,11 @@ export const AppModulePage: React.FC = () => {
                       setEmployeeTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                    aria-current={active ? 'page' : undefined}
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
                     style={{
                       backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                      color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                      color: active ? 'var(--accent-ink)' : 'var(--text-secondary)',
                     }}
                   >
                     <Icon className="h-4 w-4" />
@@ -239,15 +205,15 @@ export const AppModulePage: React.FC = () => {
       >
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-          style={{ backgroundColor: role === 'manager' ? '#4F46E5' : '#0EA5E9' }}
+          style={{ backgroundColor: role === 'manager' ? '#4F46E5' : '#0369A1' }}
         >
           {role === 'manager' ? 'НО' : 'АС'}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <p className="break-words text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
             {role === 'manager' ? 'Наталья Орлова' : 'Алексей Смирнов'}
           </p>
-          <p className="truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+          <p className="break-words text-[11px]" style={{ color: 'var(--text-secondary)' }}>
             {role === 'manager' ? 'Head of People & L&D' : 'Senior Frontend-разработчик'}
           </p>
         </div>
@@ -276,7 +242,8 @@ export const AppModulePage: React.FC = () => {
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
-            className="relative z-10 h-full w-72 border-r"
+            ref={menuRef} role="dialog" aria-modal="true" aria-label="Меню SkillFlow" tabIndex={-1}
+            className="relative z-10 h-full w-72 overflow-y-auto border-r"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-default)',
@@ -301,7 +268,9 @@ export const AppModulePage: React.FC = () => {
       )}
 
       {/* Main Content Area */}
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-8">
+      <main className="min-w-0 flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:pb-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs"><span>Демо · данные в этом браузере</span><button type="button" className="min-h-7 underline" onClick={async () => { if (window.confirm('Сбросить назначения, комментарии и результаты тестов в этом браузере?')) { await resetDemo(); setEmployeeTab('learning'); } }}>Сбросить демоданные</button></div>
+          {warning && <p role="alert">{warning}</p>}
         {/* Page Title Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -309,7 +278,7 @@ export const AppModulePage: React.FC = () => {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Открыть меню"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border lg:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border lg:hidden"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-default)',
@@ -319,7 +288,7 @@ export const AppModulePage: React.FC = () => {
               <Menu className="h-4 w-4" />
             </button>
             <div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--text-primary)' }}>
+              <h1 ref={viewTitle} tabIndex={-1} className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--text-primary)' }}>
                 {role === 'manager'
                   ? managerTab === 'dashboard'
                     ? 'Аналитика онбординга'
@@ -336,7 +305,7 @@ export const AppModulePage: React.FC = () => {
             </div>
           </div>
 
-          {role === 'manager' && (
+          {role === 'manager' && managerTab === 'dashboard' && (
             <button
               type="button"
               onClick={() => openAssignModal()}
@@ -353,6 +322,7 @@ export const AppModulePage: React.FC = () => {
         {role === 'manager' ? (
           managerTab === 'dashboard' ? (
             <ManagerDashboard
+              onOpenEmployees={openEmployees}
               employees={employees}
               onSelectEmployee={setSelectedEmployee}
               onOpenAssignModal={openAssignModal}
@@ -366,16 +336,18 @@ export const AppModulePage: React.FC = () => {
           )
         ) : employeeTab === 'learning' ? (
           <MyLearningView
+              assignedIds={learner.courseHistory.map(item => item.courseId)}
             courses={courses}
-            xp={employeeXp}
-            streakDays={employeeStreak}
+            xp={learner.xp}
+            streakDays={learner.streakDays}
             onStartLesson={handleStartLesson}
           />
         ) : (
           <LessonPlayerView
             course={activeCourse}
             onBack={() => setEmployeeTab('learning')}
-            onCompleteQuiz={handleCompleteQuiz}
+            onCompleteQuiz={finish}
+              credited={data.quizzes.some(q => q.courseId === activeCourse.id)}
           />
         )}
       </main>
@@ -383,7 +355,7 @@ export const AppModulePage: React.FC = () => {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Мобильная навигация"
-        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t lg:hidden"
+        className="product-navigation fixed bottom-0 left-0 right-0 z-40 flex min-h-16 items-stretch border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-default)',
@@ -398,8 +370,9 @@ export const AppModulePage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setManagerTab(item.id)}
-                  className="flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium"
-                  style={{ color: active ? 'var(--accent-primary)' : 'var(--text-secondary)' }}
+                  aria-current={active ? "page" : undefined}
+                  className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-2 py-2 text-[11px] font-semibold focus-visible:outline-offset-[-4px] aria-[current=page]:bg-[var(--accent-soft)]"
+                  style={{ color: active ? 'var(--accent-ink)' : 'var(--text-secondary)' }}
                 >
                   <Icon className="h-5 w-5" />
                   {item.label}
@@ -414,8 +387,9 @@ export const AppModulePage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setEmployeeTab(item.id)}
-                  className="flex flex-col items-center gap-1 px-4 py-1 text-[11px] font-medium"
-                  style={{ color: active ? 'var(--accent-primary)' : 'var(--text-secondary)' }}
+                  aria-current={active ? "page" : undefined}
+                  className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 px-2 py-2 text-[11px] font-semibold focus-visible:outline-offset-[-4px] aria-[current=page]:bg-[var(--accent-soft)]"
+                  style={{ color: active ? 'var(--accent-ink)' : 'var(--text-secondary)' }}
                 >
                   <Icon className="h-5 w-5" />
                   {item.label}
@@ -426,7 +400,7 @@ export const AppModulePage: React.FC = () => {
 
       {/* Employee Details Slide-over Drawer */}
       <EmployeeDrawer
-        employee={selectedEmployee}
+        employee={employees.find(employee => employee.id === selectedEmployee?.id) ?? null}
         onClose={() => setSelectedEmployee(null)}
         onAssignCourse={(empId) => {
           setSelectedEmployee(null);
@@ -435,13 +409,13 @@ export const AppModulePage: React.FC = () => {
       />
 
       {/* Assign Training Modal */}
-      <AssignTrainingModal
+      {assignModalOpen && <AssignTrainingModal
         isOpen={assignModalOpen}
         employees={employees}
         preselectedEmployeeId={preselectedEmployeeId}
         onClose={() => setAssignModalOpen(false)}
         onAssign={handleAssignTraining}
-      />
+      />}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import {useDialog} from '../common/useDialog';
 import React from 'react';
 import { X, Mail, User, Calendar, Flame, Award, BookOpen, Plus } from 'lucide-react';
 import { type Employee } from '../../data/mockData';
@@ -14,6 +15,7 @@ export const EmployeeDrawer: React.FC<EmployeeDrawerProps> = ({
   onClose,
   onAssignCourse,
 }) => {
+  const dialogRef = useDialog(Boolean(employee), onClose);
   if (!employee) return null;
 
   return (
@@ -27,7 +29,9 @@ export const EmployeeDrawer: React.FC<EmployeeDrawerProps> = ({
 
       {/* Drawer Panel */}
       <aside
-        role="dialog"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog" aria-modal="true"
         aria-label={`Карточка сотрудника ${employee.name}`}
         className="relative z-10 flex h-full w-full max-w-md flex-col border-l shadow-2xl"
         style={{
@@ -126,7 +130,7 @@ export const EmployeeDrawer: React.FC<EmployeeDrawerProps> = ({
               </div>
               <div className="rounded-lg p-2" style={{ backgroundColor: 'var(--bg-surface)' }}>
                 <div className="flex items-center justify-center gap-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-                  <Award className="h-3.5 w-3.5" style={{ color: 'var(--accent-primary)' }} />
+                  <Award className="h-3.5 w-3.5" style={{ color: 'var(--accent-ink)' }} />
                   <span>Опыт</span>
                 </div>
                 <p className="font-mono-kpi mt-1 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -156,7 +160,7 @@ export const EmployeeDrawer: React.FC<EmployeeDrawerProps> = ({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4" style={{ color: 'var(--accent-primary)' }} />
+                <BookOpen className="h-4 w-4" style={{ color: 'var(--accent-ink)' }} />
                 <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
                   История курсов ({employee.courseHistory.length})
                 </h3>
@@ -201,7 +205,8 @@ export const EmployeeDrawer: React.FC<EmployeeDrawerProps> = ({
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    <span>Дедлайн: {item.dueDate}</span>
+                    {item.comment && <span className="[overflow-wrap:anywhere]">Комментарий: {item.comment}</span>}
+                      <span>Дедлайн: {item.dueDate}</span>
                     {item.score !== undefined && (
                       <span className="font-mono-kpi font-semibold" style={{ color: 'var(--status-success-text)' }}>
                         Тест: {item.score}%

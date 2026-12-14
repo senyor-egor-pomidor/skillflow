@@ -22,3 +22,17 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Behance export & temporary capture scripts
+behance-export/
+behance-scripts/
+
+# Generated browser QA artifacts
+design-qa/
+
+.vercel/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo

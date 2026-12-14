@@ -68,7 +68,7 @@ const CAROUSEL_SLIDES = [
     tag: 'Причина №1',
     title: 'Нет понятного плана на первые 14 дней',
     body: 'Новичок тратит первую неделю на поиск ссылок и чатов вместо погружения в продукт.',
-    fix: 'Решение SkillFlow: авто-трек с первого утра работы.',
+    fix: 'Решение SkillFlow: назначение курса со сроком.',
   },
   {
     step: '02 / 04',
@@ -81,7 +81,7 @@ const CAROUSEL_SLIDES = [
     step: '03 / 04',
     tag: 'Причина №3',
     title: 'Скучные 60-страничные PDF-регламенты',
-    body: 'Длинные документы не читают — доходимость падает ниже 35% уже на 3-й день.',
+    body: 'Длинную инструкцию сложно использовать как пошаговый план.',
     fix: 'Решение SkillFlow: микро-уроки по 10 минут + стрики и XP.',
   },
   {
@@ -89,7 +89,7 @@ const CAROUSEL_SLIDES = [
     tag: 'Причина №4',
     title: 'Ошибки выявляются слишком поздно',
     body: 'О том, что сотрудник не усвоил стандарты, узнают только через месяц.',
-    fix: 'Запустите пилот SkillFlow за 14 дней и удерживайте 90%+ новичков.',
+    fix: 'Соберите пилотный маршрут адаптации.',
   },
 ];
 
@@ -97,7 +97,7 @@ export const MediaPackTab: React.FC = () => {
   const [showGrid, setShowGrid] = useState(false);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10"><p>Рекламные концепты · показатели и коммерческие сценарии условны.</p>
       {/* Top Bar with Grid Overlay Toggle */}
       <div
         className="sf-card flex flex-col justify-between gap-3 border sm:flex-row sm:items-center"
@@ -150,7 +150,7 @@ export const MediaPackTab: React.FC = () => {
             </div>
 
             <div
-              className="relative aspect-[1200/628] w-full overflow-hidden border p-5 sm:p-7"
+              className="relative min-h-48 sm:aspect-[1200/628] sm:min-h-72 w-full overflow-hidden border p-5 sm:p-7"
               style={{
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--bg-surface)',
@@ -163,13 +163,13 @@ export const MediaPackTab: React.FC = () => {
                 <div className="max-w-sm space-y-2.5">
                   <span
                     className="sf-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }}
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                   >
                     <Sparkles className="h-3 w-3" />
                     SkillFlow B2B
                   </span>
                   <h4 className="text-base font-bold leading-tight sm:text-2xl" style={{ color: 'var(--text-primary)' }}>
-                    Ускорьте онбординг новичков в 2 раза
+                    Соберите маршрут онбординга
                   </h4>
                   <p className="hidden text-xs sm:block" style={{ color: 'var(--text-secondary)' }}>
                     Аналитика отделов, квизы и геймификация в единой платформе.
@@ -192,9 +192,9 @@ export const MediaPackTab: React.FC = () => {
                   }}
                 >
                   <p className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                    ПРОГРЕСС КОМАНДЫ
+                    ПРИМЕР ПРОГРЕССА
                   </p>
-                  <p className="font-mono-kpi text-2xl font-bold" style={{ color: 'var(--accent-primary)' }}>
+                  <p className="font-mono-kpi text-2xl font-bold" style={{ color: 'var(--accent-ink)' }}>
                     86%
                   </p>
                   <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--bg-subtle)' }}>
@@ -207,7 +207,7 @@ export const MediaPackTab: React.FC = () => {
             <RationaleCard
               goal="Лидогенерация на лендинг и запись на демо через контекстную и B2B-рекламу."
               audience="HRD, Head of L&D, CEO компаний от 50 сотрудников."
-              hierarchy="Левый якорь с оффером «2x быстрее» и контрастной CTA-кнопкой + правый UI-пруф с цифрой 86% повышают CTR в холодной ленте."
+              hierarchy="Левый якорь с оффером о маршруте и контрастной CTA-кнопкой + правый UI-пруф с цифрой 86% задают гипотезу для проверки CTR в холодной ленте."
             />
           </div>
 
@@ -223,7 +223,7 @@ export const MediaPackTab: React.FC = () => {
             </div>
 
             <div
-              className="relative mx-auto aspect-square w-full max-w-[360px] overflow-hidden border p-6"
+              className="relative mx-auto aspect-square min-h-80 w-full max-w-[360px] overflow-hidden border p-6"
               style={{
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--bg-surface)',
@@ -232,16 +232,16 @@ export const MediaPackTab: React.FC = () => {
               }}
             >
               <GridOverlay visible={showGrid} />
-              <div className="relative z-10 flex h-full flex-col justify-between">
+              <div className="relative z-10 flex h-full flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold" style={{ color: 'var(--accent-primary)' }}>
+                  <span className="text-xs font-bold" style={{ color: 'var(--accent-ink)' }}>
                     SkillFlow
                   </span>
                   <span
                     className="font-mono-kpi sf-badge px-2 py-0.5 text-[11px] font-bold"
                     style={{ backgroundColor: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' }}
                   >
-                    -38% текучести
+                    Условный пример
                   </span>
                 </div>
 
@@ -249,16 +249,16 @@ export const MediaPackTab: React.FC = () => {
                   <h4 className="text-xl font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
                     Сколько стоит уход новичка на 2-й неделе?
                   </h4>
-                  <p className="font-mono-kpi text-3xl font-bold" style={{ color: 'var(--accent-primary)' }}>
+                  <p className="font-mono-kpi text-3xl font-bold" style={{ color: 'var(--accent-ink)' }}>
                     420 000 ₽
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Рассчитайте экономию вашей компании в калькуляторе ROI.
+                    Измените условия расчёта в демоверсии.
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between border-t pt-3 text-xs font-semibold" style={{ borderColor: 'var(--border-default)', color: 'var(--accent-primary)' }}>
-                  <span>Рассчитать ROI за 30 секунд</span>
+                <div className="flex items-center justify-between border-t pt-3 text-xs font-semibold" style={{ borderColor: 'var(--border-default)', color: 'var(--accent-ink)' }}>
+                  <span>Открыть калькулятор</span>
                   <ArrowRight className="h-4 w-4" />
                 </div>
               </div>
@@ -267,7 +267,7 @@ export const MediaPackTab: React.FC = () => {
             <RationaleCard
               goal="Остановить скролл в ленте Telegram/ВК за счёт провокационной финансовой метрики."
               audience="Собственники бизнеса, CFO и руководители отделов продаж."
-              hierarchy="Крупная цифра 420 000 ₽ в центре квадрата служит главным визуальным магнитом, переводя внимание на CTA внизу."
+              hierarchy="Пример суммы 420 000 ₽ в центре квадрата служит главным визуальным магнитом, переводя внимание на CTA внизу."
             />
           </div>
         </div>
@@ -294,12 +294,12 @@ export const MediaPackTab: React.FC = () => {
               }}
             >
               <GridOverlay visible={showGrid} />
-              <div className="relative z-10 flex h-full flex-col justify-between">
+              <div className="relative z-10 flex h-full flex-col justify-between gap-3">
                 <span
                   className="sf-badge inline-flex self-start px-2.5 py-1 text-[11px] font-semibold"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }}
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
                 >
-                  Кейс HR-команды
+                  Демо SkillFlow
                 </span>
 
                 <div className="space-y-3">
@@ -310,7 +310,7 @@ export const MediaPackTab: React.FC = () => {
                     </span>
                   </div>
                   <h4 className="text-lg font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
-                    Адаптация за 19 дней вместо 34
+                    Учебный план всегда под рукой
                   </h4>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     Микро-уроки с телефона и мгновенный контроль прогресса для руководителя.
@@ -350,15 +350,15 @@ export const MediaPackTab: React.FC = () => {
             </span>
           </div>
           <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Тема: «4 причины, почему сильные новички уходят в первые 2 недели — и как это исправить»
+            Тема: «4 возможные сложности первых недель и способы помочь новичку»
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {CAROUSEL_SLIDES.map((slide, idx) => (
             <div
               key={slide.step}
-              className="relative aspect-[1080/1350] overflow-hidden border p-5"
+              className="relative aspect-[1080/1350] min-h-96 overflow-hidden border p-5"
               style={{
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: idx === 3 ? 'var(--accent-soft)' : 'var(--bg-surface)',
@@ -367,7 +367,7 @@ export const MediaPackTab: React.FC = () => {
               }}
             >
               <GridOverlay visible={showGrid} />
-              <div className="relative z-10 flex h-full flex-col justify-between">
+              <div className="relative z-10 flex h-full flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
                   <span
                     className="sf-badge px-2 py-0.5 text-[10px] font-semibold"
@@ -387,7 +387,7 @@ export const MediaPackTab: React.FC = () => {
                   {idx < 3 ? (
                     <AlertTriangle className="h-5 w-5 text-amber-500" />
                   ) : (
-                    <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--accent-primary)' }} />
+                    <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--accent-ink)' }} />
                   )}
                   <h4 className="text-base font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>
                     {slide.title}
@@ -401,7 +401,7 @@ export const MediaPackTab: React.FC = () => {
                   className="border-t pt-3 text-[11px] font-semibold"
                   style={{
                     borderColor: 'var(--border-default)',
-                    color: 'var(--accent-primary)',
+                    color: 'var(--accent-ink)',
                   }}
                 >
                   {slide.fix}

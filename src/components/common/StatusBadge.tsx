@@ -7,19 +7,19 @@ export const StatusBadge: React.FC<{ status: EmployeeStatus }> = ({ status }) =>
       bg: 'var(--status-success-bg)',
       text: 'var(--status-success-text)',
       border: 'var(--status-success-border)',
-      dot: '#10B981',
+      dot: 'var(--status-success-text)',
     },
     'В процессе': {
       bg: 'var(--accent-soft)',
-      text: 'var(--accent-primary)',
-      border: 'rgba(79, 70, 229, 0.25)',
-      dot: '#4F46E5',
+      text: 'var(--accent-ink)',
+      border: 'var(--border-default)',
+      dot: 'var(--accent-ink)',
     },
     'Просрочен': {
       bg: 'var(--status-danger-bg)',
       text: 'var(--status-danger-text)',
       border: 'var(--status-danger-border)',
-      dot: '#EF4444',
+      dot: 'var(--status-danger-text)',
     },
   };
 

@@ -1,3 +1,4 @@
+import {track} from '../data/analytics';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -19,7 +20,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { useAppState } from '../context/AppStateContext';
+import { useAppState } from '../context/appState';
 
 type AbVariant = 'A' | 'B';
 type BillingCycle = 'month' | 'year';
@@ -27,6 +28,10 @@ type BillingCycle = 'month' | 'year';
 export const LandingPage: React.FC = () => {
   const { showToast } = useAppState();
 
+  const recorded = React.useRef(false);
+  React.useEffect(() => {
+    if (!recorded.current) { track('landing_opened', {}); recorded.current = true; }
+  }, []);
   const [abVariant, setAbVariant] = useState<AbVariant>('A');
   const [hypothesisOpen, setHypothesisOpen] = useState(false);
   const [previewTab, setPreviewTab] = useState<'analytics' | 'employee' | 'quiz'>('analytics');
@@ -45,26 +50,30 @@ export const LandingPage: React.FC = () => {
   const [demoCompany, setDemoCompany] = useState('');
   const [demoErrors, setDemoErrors] = useState<{ name?: string; email?: string; company?: string }>({});
 
-  // Real-time ROI calculations
-  // Assumption: SkillFlow cuts adaptation time by 35% and saves ~14 manager hours per hire
-  const savedHoursPerYear = Math.round(hiresPerYear * (adaptationWeeks * 1.15));
-  const hourlyCost = Math.round(avgSalary / 168);
-  const managerSavings = savedHoursPerYear * hourlyCost * 1.6;
-  const retentionSavings = Math.round(hiresPerYear * 0.12 * (avgSalary * 1.8));
+  const [planName, setPlanName] = useState('');
+  const savedHoursPerYear = hiresPerYear * adaptationWeeks * 1.15;
+  const managerSavings = savedHoursPerYear * (avgSalary / 168) * 1.6;
+  const retentionSavings = hiresPerYear * 0.12 * avgSalary * 1.8;
   const totalRublesSaved = Math.round(managerSavings + retentionSavings);
 
   const handleDemoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const errs: { name?: string; email?: string; company?: string } = {};
     if (!demoName.trim()) errs.name = 'Укажите ваше имя';
-    if (!demoEmail.trim() || !demoEmail.includes('@')) errs.email = 'Введите корректный рабочий email';
+    if (!demoEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(demoEmail)) errs.email = 'Введите корректный рабочий email';
     if (!demoCompany.trim()) errs.company = 'Укажите название компании';
     setDemoErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      track('scenario_error', {reason:'invalid_form'});
+      const form = e.currentTarget;
+      requestAnimationFrame(() => form.querySelector<HTMLInputElement>('[aria-invalid=true]')?.focus());
+      return;
+    }
+    track('demo_form_completed', {});
 
     showToast(
-      'Заявка на демо отправлена',
-      `${demoName}, мы направили приглашение и расчёт ROI для ${demoCompany} на ${demoEmail}.`
+      'Демонстрация завершена',
+      'Поля заполнены корректно. Данные не отправлялись.'
     );
     setDemoName('');
     setDemoEmail('');
@@ -103,7 +112,7 @@ export const LandingPage: React.FC = () => {
       popular: false,
       features: [
         'Неограниченное число сотрудников',
-        'SSO (SAML 2.0) и 152-ФЗ контур',
+        'Концепт интеграции SSO (SAML 2.0)',
         'Выделенный Customer Success менеджер',
         'Кастомные отчёты и API-доступ',
       ],
@@ -116,7 +125,7 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-16 px-4 py-8 sm:px-6 lg:py-12">
+    <main className="mx-auto max-w-[1440px] space-y-9 px-4 py-5 sm:space-y-16 sm:py-8 sm:px-6 lg:py-12">
       {/* A/B Test Bar */}
       <section
         className="sf-card border"
@@ -132,11 +141,11 @@ export const LandingPage: React.FC = () => {
               className="sf-badge inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-ink)',
               }}
             >
               <FlaskConical className="h-3.5 w-3.5" />
-              A/B Тест лендинга
+              Два варианта лендинга · гипотеза A/B
             </span>
             <div
               className="inline-flex rounded-lg p-1"
@@ -147,34 +156,34 @@ export const LandingPage: React.FC = () => {
             >
               <button
                 type="button"
-                onClick={() => setAbVariant('A')}
+                aria-pressed={abVariant === 'A'} onClick={() => setAbVariant('A')}
                 className="sf-btn px-3 py-1 text-xs font-semibold transition-all"
                 style={{
                   backgroundColor: abVariant === 'A' ? 'var(--bg-surface)' : 'transparent',
                   color: abVariant === 'A' ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
-                Вариант A (Продуктовый)
+                A · Продукт
               </button>
               <button
                 type="button"
-                onClick={() => setAbVariant('B')}
+                aria-pressed={abVariant === 'B'} onClick={() => setAbVariant('B')}
                 className="sf-btn px-3 py-1 text-xs font-semibold transition-all"
                 style={{
                   backgroundColor: abVariant === 'B' ? 'var(--bg-surface)' : 'transparent',
                   color: abVariant === 'B' ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
-                Вариант B (Финансовый ROI)
+                B · Расчёт
               </button>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setHypothesisOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 self-start text-xs font-semibold md:self-auto"
-            style={{ color: 'var(--accent-primary)' }}
+            aria-expanded={hypothesisOpen} onClick={() => setHypothesisOpen((v) => !v)}
+            className="inline-flex min-h-9 items-center gap-1.5 self-start text-xs font-semibold md:self-auto"
+            style={{ color: 'var(--accent-ink)' }}
           >
             <span>UX-гипотеза эксперимента</span>
             {hypothesisOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -191,7 +200,7 @@ export const LandingPage: React.FC = () => {
                 Что тестируем
               </p>
               <p className="mt-1">
-                Продуктовый оффер со скоростью адаптации и живым превью UI (A) против финансового оффера с экономией бюджета и снижением текучести (B).
+                Вариант A показывает интерфейс, вариант B предлагает оценить затраты. Проверяем, какой подход чаще приводит к знакомству с продуктом.
               </p>
             </div>
             <div>
@@ -207,7 +216,7 @@ export const LandingPage: React.FC = () => {
                 Целевая метрика
               </p>
               <p className="mt-1">
-                CTR в «Открыть живое демо» (+18% для A) и CR в заявку «Запросить демо» (+22% для B среди CFO/COO).
+                Гипотеза для будущего эксперимента: сравнить долю переходов в продукт и завершённых форм.
               </p>
             </div>
           </div>
@@ -221,13 +230,13 @@ export const LandingPage: React.FC = () => {
             className="sf-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold"
             style={{
               backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent-primary)',
+              color: 'var(--accent-ink)',
             }}
           >
             <Sparkles className="h-3.5 w-3.5" />
             {abVariant === 'A'
-              ? 'B2B EdTech-платформа для онбординга команд'
-              : 'Доказанный ROI уже на первом квартале внедрения'}
+              ? 'Портфолио · прототип B2B EdTech'
+              : 'Модель затрат на адаптацию'}
           </span>
 
           <h1
@@ -235,27 +244,29 @@ export const LandingPage: React.FC = () => {
             style={{ color: 'var(--text-primary)' }}
           >
             {abVariant === 'A'
-              ? 'Выводите новичков на плановую эффективность в 2 раза быстрее'
-              : 'Сократите расходы на адаптацию и текучесть на испытательном сроке до 38%'}
+              ? 'Помогите новичкам освоиться в команде'
+              : 'Оцените бюджет адаптации'}
           </h1>
 
           <p className="text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {abVariant === 'A'
-              ? 'Единая платформа для структурного онбординга, интерактивных микро-курсов и аналитики прогресса по каждому отделу. Без хаоса в Notion и таблицах.'
-              : 'SkillFlow заменяет десятки часов ручного наставничества автоматическими треками, контрольными квизами и ранним выявлением рисков увольнения.'}
+              ? 'Назначьте курс от лица руководителя, пройдите урок как сотрудник и посмотрите, как изменится прогресс команды.'
+              : 'Измените число наймов, оклад и срок обучения. Посмотрите, как эти условия влияют на стоимость времени наставников и замены сотрудников.'}
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              to="/app"
+              to="/app" onClick={() => track('cta_clicked',{destination:'app',variant:abVariant})}
               className="sf-btn inline-flex items-center gap-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{ backgroundColor: 'var(--accent-primary)' }}
             >
-              Открыть живое демо (/app)
+              Открыть демо
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link
-              to="/system"
+            {abVariant === 'B' ? (
+              <a className="sf-btn inline-flex items-center border text-sm font-semibold" href="#roi">Изменить расчёт</a>
+            ) : <Link
+              to="/system" onClick={() => track('cta_clicked',{destination:'system',variant:abVariant})}
               className="sf-btn inline-flex items-center gap-2 border text-sm font-semibold transition-colors hover:opacity-80"
               style={{
                 backgroundColor: 'var(--bg-surface)',
@@ -263,9 +274,9 @@ export const LandingPage: React.FC = () => {
                 color: 'var(--text-primary)',
               }}
             >
-              <Palette className="h-4 w-4" style={{ color: 'var(--accent-primary)' }} />
-              Дизайн-система (/system)
-            </Link>
+              <Palette className="h-4 w-4" style={{ color: 'var(--accent-ink)' }} />
+              Дизайн-система
+            </Link>}
           </div>
         </div>
 
@@ -280,9 +291,9 @@ export const LandingPage: React.FC = () => {
                 boxShadow: 'var(--shadow-lg)',
               }}
             >
-              <div className="mb-4 flex items-center justify-between gap-2">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Интерактивное мини-превью SkillFlow
+                  Пример интерфейса · демоданные
                 </span>
                 <div className="inline-flex rounded-lg p-0.5" style={{ backgroundColor: 'var(--bg-subtle)' }}>
                   {[
@@ -293,8 +304,8 @@ export const LandingPage: React.FC = () => {
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setPreviewTab(tab.id)}
-                      className="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all"
+                      aria-pressed={previewTab === tab.id} onClick={() => setPreviewTab(tab.id)}
+                      className="min-h-9 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all"
                       style={{
                         backgroundColor: previewTab === tab.id ? 'var(--bg-surface)' : 'transparent',
                         color: previewTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -315,7 +326,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <div className="border p-3" style={{ borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-default)' }}>
                       <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Срок адаптации</p>
-                      <p className="font-mono-kpi mt-1 text-xl font-bold" style={{ color: 'var(--accent-primary)' }}>19 дн.</p>
+                      <p className="font-mono-kpi mt-1 text-xl font-bold" style={{ color: 'var(--accent-ink)' }}>19 дн.</p>
                     </div>
                   </div>
                   <div className="space-y-2 border p-3" style={{ borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-default)' }}>
@@ -353,7 +364,7 @@ export const LandingPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Лёгкая геймификация удерживает вовлечённость новичков на уровне 89% до конца испытательного срока.
+                    Стрик показывает, сколько дней подряд сотрудник занимается.
                   </p>
                 </div>
               )}
@@ -381,15 +392,15 @@ export const LandingPage: React.FC = () => {
                 boxShadow: 'var(--shadow-lg)',
               }}
             >
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-primary)' }}>
-                Бенчмарки клиентов SkillFlow (B2B SaaS & FinTech)
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>
+                Иллюстративный сценарий · условные показатели
               </span>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
-                  { metric: '-38%', label: 'Текучесть на испытательном сроке' },
-                  { metric: '2.4x', label: 'Быстрее выход менеджеров на план' },
-                  { metric: '14.5 млн ₽', label: 'Средняя экономия HR-бюджета в год' },
-                  { metric: '18 ч/мес', label: 'Экономия времени каждого тимлида' },
+                  { metric: hiresPerYear, label: 'Наймов в год' },
+                  { metric: adaptationWeeks, label: 'Недель адаптации' },
+                  { metric: avgSalary.toLocaleString('ru-RU') + ' ₽', label: 'Оклад в месяц' },
+                  { metric: savedHoursPerYear.toLocaleString('ru-RU') + ' ч', label: 'Время наставников по модели за год' },
                 ].map((item) => (
                   <div
                     key={item.label}
@@ -400,7 +411,7 @@ export const LandingPage: React.FC = () => {
                       borderColor: 'var(--border-default)',
                     }}
                   >
-                    <p className="font-mono-kpi text-2xl font-bold" style={{ color: 'var(--accent-primary)' }}>
+                    <p className="font-mono-kpi text-2xl font-bold" style={{ color: 'var(--accent-ink)' }}>
                       {item.metric}
                     </p>
                     <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -430,8 +441,8 @@ export const LandingPage: React.FC = () => {
             {
               span: 'md:col-span-3',
               icon: BarChart3,
-              title: 'Аналитика адаптации в реальном времени',
-              text: 'Отслеживайте прогресс по отделам, среднее время выхода на продуктивность и просроченные курсы.',
+              title: 'Аналитика адаптации',
+              text: 'Отслеживайте прогресс по отделам, средний срок адаптации и просроченные курсы.',
             },
             {
               span: 'md:col-span-3',
@@ -449,13 +460,13 @@ export const LandingPage: React.FC = () => {
               span: 'md:col-span-2',
               icon: Zap,
               title: 'Геймификация без перегруза',
-              text: 'Стрики, шкала XP и бейджи мотивируют завершать обучение в срок.',
+              text: 'Стрики, шкала XP и бейджи показывают учебные достижения.',
             },
             {
               span: 'md:col-span-2',
               icon: ShieldCheck,
-              title: 'Комплаенс и 152-ФЗ',
-              text: 'Автоматический контроль обязательных курсов и дедлайнов с уведомлениями.',
+              title: 'Учебный модуль о персональных данных',
+              text: 'История обязательных курсов, сроки и результаты в карточке сотрудника.',
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -474,7 +485,7 @@ export const LandingPage: React.FC = () => {
                   style={{
                     borderRadius: 'var(--radius-md)',
                     backgroundColor: 'var(--accent-soft)',
-                    color: 'var(--accent-primary)',
+                    color: 'var(--accent-ink)',
                   }}
                 >
                   <Icon className="h-5 w-5" />
@@ -492,7 +503,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Interactive ROI Calculator */}
-      <section
+      <section id="roi"
         className="sf-card border"
         style={{
           backgroundColor: 'var(--bg-surface)',
@@ -509,10 +520,15 @@ export const LandingPage: React.FC = () => {
           </span>
           <div>
             <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              Калькулятор ROI онбординга
+              Калькулятор затрат на адаптацию
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Оцените годовую экономию времени руководителей и бюджета компании
+              Условный сценарий за год. Результат показывает возможный эффект до затрат на лицензии и внедрение. Для расчёта ROI нужно вычесть эти затраты и разделить разницу на них.
+            </p>
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              Часы наставников = наймы × недели × 1,15 ч. Ставка наставника = оклад / 168 ч × 1,6.
+              Допустим, замены удаётся избежать для 12% наймов и каждая стоит 1,8 оклада.
+              Итого = часы × ставка + наймы × 0,12 × оклад × 1,8. Все коэффициенты заданы для примера.
             </p>
           </div>
         </div>
@@ -523,7 +539,7 @@ export const LandingPage: React.FC = () => {
             <div>
               <div className="mb-2 flex justify-between text-xs font-semibold">
                 <span style={{ color: 'var(--text-primary)' }}>Количество наймов в год</span>
-                <span className="font-mono-kpi" style={{ color: 'var(--accent-primary)' }}>
+                <span className="font-mono-kpi" style={{ color: 'var(--accent-ink)' }}>
                   {hiresPerYear} чел.
                 </span>
               </div>
@@ -533,7 +549,7 @@ export const LandingPage: React.FC = () => {
                 max={500}
                 step={5}
                 value={hiresPerYear}
-                onChange={(e) => setHiresPerYear(Number(e.target.value))}
+                onChange={(e) => { setHiresPerYear(Number(e.target.value)); track('roi_changed',{parameter:'hires'}); }}
                 aria-label="Количество наймов в год"
                 className="w-full accent-[var(--accent-primary)]"
               />
@@ -543,7 +559,7 @@ export const LandingPage: React.FC = () => {
             <div>
               <div className="mb-2 flex justify-between text-xs font-semibold">
                 <span style={{ color: 'var(--text-primary)' }}>Средняя зарплата сотрудника</span>
-                <span className="font-mono-kpi" style={{ color: 'var(--accent-primary)' }}>
+                <span className="font-mono-kpi" style={{ color: 'var(--accent-ink)' }}>
                   {avgSalary.toLocaleString('ru-RU')} ₽/мес
                 </span>
               </div>
@@ -553,7 +569,7 @@ export const LandingPage: React.FC = () => {
                 max={350000}
                 step={10000}
                 value={avgSalary}
-                onChange={(e) => setAvgSalary(Number(e.target.value))}
+                onChange={(e) => { setAvgSalary(Number(e.target.value)); track('roi_changed',{parameter:'salary'}); }}
                 aria-label="Средняя зарплата"
                 className="w-full accent-[var(--accent-primary)]"
               />
@@ -563,7 +579,7 @@ export const LandingPage: React.FC = () => {
             <div>
               <div className="mb-2 flex justify-between text-xs font-semibold">
                 <span style={{ color: 'var(--text-primary)' }}>Текущий срок адаптации</span>
-                <span className="font-mono-kpi" style={{ color: 'var(--accent-primary)' }}>
+                <span className="font-mono-kpi" style={{ color: 'var(--accent-ink)' }}>
                   {adaptationWeeks} нед.
                 </span>
               </div>
@@ -573,7 +589,7 @@ export const LandingPage: React.FC = () => {
                 max={24}
                 step={1}
                 value={adaptationWeeks}
-                onChange={(e) => setAdaptationWeeks(Number(e.target.value))}
+                onChange={(e) => { setAdaptationWeeks(Number(e.target.value)); track('roi_changed',{parameter:'weeks'}); }}
                 aria-label="Текущий срок адаптации в неделях"
                 className="w-full accent-[var(--accent-primary)]"
               />
@@ -590,13 +606,13 @@ export const LandingPage: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Экономия времени руководителей
+                Время наставников
               </span>
               <p className="font-mono-kpi mt-3 text-2xl font-bold sm:text-3xl" style={{ color: 'var(--text-primary)' }}>
                 {savedHoursPerYear.toLocaleString('ru-RU')} ч
               </p>
               <span className="mt-2 text-[11px]" style={{ color: 'var(--status-success-text)' }}>
-                в год за счёт автоматизации треков
+                в год по условиям модели
               </span>
             </div>
 
@@ -609,12 +625,12 @@ export const LandingPage: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                Прогноз экономии бюджета
+                Эффект по модели
               </span>
-              <p className="font-mono-kpi mt-3 text-2xl font-bold sm:text-3xl" style={{ color: 'var(--accent-primary)' }}>
-                {(totalRublesSaved / 1000000).toFixed(1)} млн ₽
+              <p className="font-mono-kpi mt-3 text-2xl font-bold sm:text-3xl" style={{ color: 'var(--accent-ink)' }}>
+                {(totalRublesSaved / 1000000).toLocaleString('ru-RU', {maximumFractionDigits: 1})} млн ₽
               </p>
-              <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold" style={{ color: 'var(--accent-primary)' }}>
+              <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold" style={{ color: 'var(--accent-ink)' }}>
                 <TrendingUp className="h-3.5 w-3.5" />
                 {totalRublesSaved.toLocaleString('ru-RU')} ₽ / год
               </span>
@@ -628,10 +644,10 @@ export const LandingPage: React.FC = () => {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Прозрачные тарифы
+              Концепция тарифов
             </h2>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Выберите подходящий план или оставьте заявку на персональное демо.
+              Цены и состав планов приведены для примера. Интеграции, конструктор, API и сопровождение в прототипе недоступны.
             </p>
           </div>
 
@@ -641,7 +657,7 @@ export const LandingPage: React.FC = () => {
           >
             <button
               type="button"
-              onClick={() => setBilling('month')}
+              aria-pressed={billing === 'month'} onClick={() => setBilling('month')}
               className="sf-btn px-3 py-1.5 text-xs font-semibold transition-all"
               style={{
                 backgroundColor: billing === 'month' ? 'var(--bg-surface)' : 'transparent',
@@ -652,7 +668,7 @@ export const LandingPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setBilling('year')}
+              aria-pressed={billing === 'year'} onClick={() => setBilling('year')}
               className="sf-btn px-3 py-1.5 text-xs font-semibold transition-all"
               style={{
                 backgroundColor: billing === 'year' ? 'var(--bg-surface)' : 'transparent',
@@ -685,7 +701,7 @@ export const LandingPage: React.FC = () => {
                       className="sf-badge px-2.5 py-0.5 text-[11px] font-semibold text-white"
                       style={{ backgroundColor: 'var(--accent-primary)' }}
                     >
-                      Популярный
+                      До 300 человек
                     </span>
                   )}
                 </div>
@@ -704,7 +720,7 @@ export const LandingPage: React.FC = () => {
                 <ul className="mt-5 space-y-2.5">
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      <Check className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+                      <Check className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-ink)' }} />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -712,7 +728,10 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <a
-                href="#demo-form"
+                href="#demo-form" onClick={() => {
+                  setPlanName(plan.name);
+                  track('cta_clicked',{destination:'form',variant:abVariant});
+                }}
                 className="sf-btn mt-6 block w-full border text-center text-xs font-semibold transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: plan.popular ? 'var(--accent-primary)' : 'var(--bg-canvas)',
@@ -740,27 +759,27 @@ export const LandingPage: React.FC = () => {
             <div className="space-y-2 lg:col-span-5">
               <span
                 className="sf-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }}
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-ink)' }}
               >
                 <Layers className="h-3.5 w-3.5" />
-                Персональная консультация
+                Демонстрационная форма
               </span>
               <h3 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                Запросить демо SkillFlow
+                Демо {planName ? 'тарифа «' + planName + '»' : 'SkillFlow'}
               </h3>
               <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                Покажем платформу на данных вашей компании, соберём пилотный курс за 1 день и подготовим детальный расчёт ROI.
+                Используйте вымышленные данные. Форма проверяет поля в браузере. Заявка и письмо не отправляются.
               </p>
             </div>
 
-            <form onSubmit={handleDemoSubmit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
+            <form aria-label="Проверка демоформы" autoComplete="off" onSubmit={handleDemoSubmit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
               <div>
                 <input
                   type="text"
                   value={demoName}
                   onChange={(e) => setDemoName(e.target.value)}
                   placeholder="Ваше имя"
-                  aria-label="Ваше имя"
+                  aria-label="Ваше имя" aria-invalid={Boolean(demoErrors.name)} aria-describedby={demoErrors.name ? 'error-name' : undefined}
                   className="sf-input w-full border text-xs outline-none"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
@@ -769,7 +788,7 @@ export const LandingPage: React.FC = () => {
                   }}
                 />
                 {demoErrors.name && (
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
+                  <p id="error-name" className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
                     {demoErrors.name}
                   </p>
                 )}
@@ -781,7 +800,7 @@ export const LandingPage: React.FC = () => {
                   value={demoEmail}
                   onChange={(e) => setDemoEmail(e.target.value)}
                   placeholder="Корпоративный email"
-                  aria-label="Корпоративный email"
+                  aria-label="Корпоративный email" aria-invalid={Boolean(demoErrors.email)} aria-describedby={demoErrors.email ? 'error-email' : undefined}
                   className="sf-input w-full border text-xs outline-none"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
@@ -790,7 +809,7 @@ export const LandingPage: React.FC = () => {
                   }}
                 />
                 {demoErrors.email && (
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
+                  <p id="error-email" className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
                     {demoErrors.email}
                   </p>
                 )}
@@ -802,7 +821,7 @@ export const LandingPage: React.FC = () => {
                   value={demoCompany}
                   onChange={(e) => setDemoCompany(e.target.value)}
                   placeholder="Компания"
-                  aria-label="Компания"
+                  aria-label="Компания" aria-invalid={Boolean(demoErrors.company)} aria-describedby={demoErrors.company ? 'error-company' : undefined}
                   className="sf-input w-full border text-xs outline-none"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
@@ -811,7 +830,7 @@ export const LandingPage: React.FC = () => {
                   }}
                 />
                 {demoErrors.company && (
-                  <p className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
+                  <p id="error-company" className="mt-1 text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
                     {demoErrors.company}
                   </p>
                 )}
@@ -824,13 +843,13 @@ export const LandingPage: React.FC = () => {
                   style={{ backgroundColor: 'var(--accent-primary)' }}
                 >
                   <Send className="h-3.5 w-3.5" />
-                  Запросить демо
+                  Проверить демоформу
                 </button>
               </div>
             </form>
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 };

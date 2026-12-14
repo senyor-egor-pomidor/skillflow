@@ -1,3 +1,4 @@
+import {track} from '../../data/analytics';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -10,17 +11,18 @@ import {
   Award,
 } from 'lucide-react';
 import { type Course, LESSON_QUIZ_QUESTIONS } from '../../data/mockData';
-import { useAppState } from '../../context/AppStateContext';
+import { useAppState } from '../../context/appState';
 import { EmptyStateCard, ErrorStateBanner, EmployeeCoursesSkeleton } from '../EdgeStateViews';
 
 interface LessonPlayerViewProps {
   course: Course;
   onBack: () => void;
-  onCompleteQuiz: (courseId: string, earnedXp: number) => void;
+  onCompleteQuiz: (courseId: string, earnedXp: number) => Promise<boolean>;
+  credited: boolean;
 }
 
 export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
-  course,
+  course, credited,
   onBack,
   onCompleteQuiz,
 }) => {
@@ -28,6 +30,12 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
+  const opened = React.useRef('');
+  React.useEffect(() => {
+    if (edgeState === 'default' && opened.current !== course.id) {
+      track('course_opened', {course:course.id}); opened.current = course.id;
+    }
+  }, [course.id,edgeState]);
   if (edgeState === 'loading') {
     return <EmployeeCoursesSkeleton />;
   }
@@ -55,13 +63,14 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
             id: 'fallback-mod',
             title: 'Модуль 1. Основы и контрольный тест',
             lessons: [
-              { id: 'f-1', title: 'Ключевые принципы и регламенты', durationMinutes: 15, type: 'theory' as const, completed: true },
+              { id: 'f-1', title: 'Ключевые принципы и регламенты', durationMinutes: 15, type: 'theory' as const, completed: course.progress > 0 },
               { id: 'f-2', title: 'Контрольный мини-тест (3 вопроса)', durationMinutes: 10, type: 'quiz' as const, completed: course.progress === 100 },
             ],
           },
         ];
 
   const handleSelectOption = (questionId: string, optionIndex: number) => {
+    if (Object.keys(selectedAnswers).length === 0) track('learning_started',{course:course.id});
     setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionIndex }));
   };
 
@@ -70,14 +79,14 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
     (q) => selectedAnswers[q.id] === q.correctIndex
   ).length;
 
-  const handleSubmitQuiz = () => {
+  const handleSubmitQuiz = async () => {
     if (!allAnswered) return;
     setQuizSubmitted(true);
     const earnedXp = correctCount === 3 ? 120 : 60;
-    onCompleteQuiz(course.id, earnedXp);
+    const awarded = await onCompleteQuiz(course.id, earnedXp);
     showToast(
       `Тест проверен: ${correctCount} из ${LESSON_QUIZ_QUESTIONS.length}`,
-      `Прогресс курса обновлён, начислено +${earnedXp} XP.`
+      awarded ? `Прогресс курса обновлён, начислено +${earnedXp} XP.` : 'Повторная проверка. Прогресс и XP уже учтены.'
     );
   };
 
@@ -142,7 +151,7 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
                 <div className="space-y-1.5">
                   {mod.lessons.map((lesson) => {
                     const isQuiz = lesson.type === 'quiz';
-                    const done = lesson.completed || (isQuiz && quizSubmitted);
+                    const done = lesson.completed || (isQuiz && (credited || quizSubmitted));
                     return (
                       <div
                         key={lesson.id}
@@ -158,7 +167,7 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
                           ) : (
                             <Circle className="h-4 w-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
                           )}
-                          <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                          <span className="break-words font-medium" style={{ color: 'var(--text-primary)' }}>
                             {lesson.title}
                           </span>
                         </div>
@@ -192,7 +201,7 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                color: 'var(--accent-primary)',
+                color: 'var(--accent-ink)',
               }}
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -285,7 +294,7 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
                             type="button"
                             disabled={quizSubmitted}
                             onClick={() => handleSelectOption(q.id, optIdx)}
-                            className="flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs font-medium transition-all"
+                            className="quiz-option flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-all"
                             style={{
                               borderColor,
                               backgroundColor: bgColor,
@@ -335,7 +344,7 @@ export const LessonPlayerView: React.FC<LessonPlayerViewProps> = ({
                 type="button"
                 disabled={!allAnswered || quizSubmitted}
                 onClick={handleSubmitQuiz}
-                className="rounded-lg px-5 py-2.5 text-xs font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-11 w-full rounded-lg px-5 py-2.5 text-sm font-semibold text-white sm:w-auto transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
                 style={{ backgroundColor: 'var(--accent-primary)' }}
               >
                 {quizSubmitted ? 'Урок засчитан' : 'Проверить ответы и завершить'}

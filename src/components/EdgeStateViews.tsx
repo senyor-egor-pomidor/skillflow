@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Inbox, RefreshCw, Plus } from 'lucide-react';
-import { useAppState } from '../context/AppStateContext';
+import { useAppState } from '../context/appState';
 
 export const SkeletonBlock: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div
@@ -12,7 +12,7 @@ export const SkeletonBlock: React.FC<{ className?: string }> = ({ className = ''
 export const DashboardSkeleton: React.FC = () => (
   <div className="space-y-6">
     {/* 4 KPI Skeletons */}
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 min-[370px]:grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
         <div
           key={i}
@@ -163,7 +163,7 @@ export const EmptyStateCard: React.FC<EmptyStateProps> = ({
         className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl"
         style={{
           backgroundColor: 'var(--accent-soft)',
-          color: 'var(--accent-primary)',
+          color: 'var(--accent-ink)',
         }}
       >
         <Inbox className="h-7 w-7" />

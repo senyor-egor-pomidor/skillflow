@@ -1,3 +1,5 @@
+import tokens from '../design/tokens.json';
+import {useDialog} from '../components/common/useDialog';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -22,7 +24,7 @@ import {
   RADIUS_PRESETS,
   type RadiusPresetKey,
   useAppState,
-} from '../context/AppStateContext';
+} from '../context/appState';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SkeletonBlock } from '../components/EdgeStateViews';
 
@@ -70,15 +72,16 @@ const ComponentShowcaseCard: React.FC<ComponentShowcaseCardProps> = ({
 }) => {
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const handleCopy = async () => {
     try {
+      setCopyFailed(false);
       await navigator.clipboard.writeText(code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      setCopied(false); setCopyFailed(true);
     }
   };
 
@@ -109,7 +112,7 @@ const ComponentShowcaseCard: React.FC<ComponentShowcaseCardProps> = ({
             style={{
               backgroundColor: showCode ? 'var(--accent-soft)' : 'var(--bg-canvas)',
               borderColor: showCode ? 'var(--accent-primary)' : 'var(--border-default)',
-              color: showCode ? 'var(--accent-primary)' : 'var(--text-primary)',
+              color: showCode ? 'var(--accent-ink)' : 'var(--text-primary)',
             }}
           >
             <Code2 className="h-3.5 w-3.5" />
@@ -126,7 +129,7 @@ const ComponentShowcaseCard: React.FC<ComponentShowcaseCardProps> = ({
             }}
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Скопировано' : 'Скопировать JSX'}
+            {copyFailed ? 'Не удалось скопировать' : copied ? 'Скопировано' : 'Скопировать JSX'}
           </button>
         </div>
       </div>
@@ -174,11 +177,13 @@ export const SystemPage: React.FC = () => {
   } = useAppState();
 
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const dialogRef = useDialog(demoModalOpen, () => setDemoModalOpen(false));
 
   const currentAccent = ACCENT_PRESETS[accent];
-  const surfaceBgHex = theme === 'dark' ? '#111827' : '#FFFFFF';
-  const primaryTextHex = theme === 'dark' ? '#F8FAFC' : '#0F172A';
-  const secondaryTextHex = theme === 'dark' ? '#94A3B8' : '#475569';
+  const palette = tokens.primitive as Record<string, string>;
+  const surfaceBgHex = palette[tokens.semantic[theme]['bg-surface']];
+  const primaryTextHex = palette[tokens.semantic[theme]['text-primary']];
+  const secondaryTextHex = palette[tokens.semantic[theme]['text-secondary']];
 
   const accentContrast = getContrastRatio(currentAccent.hex, '#FFFFFF');
   const primaryContrast = getContrastRatio(primaryTextHex, surfaceBgHex);
@@ -189,7 +194,7 @@ export const SystemPage: React.FC = () => {
   const secondaryWcag = getWcagLabel(secondaryContrast);
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:px-6 lg:py-8">
+    <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:px-6 lg:py-8">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -197,7 +202,7 @@ export const SystemPage: React.FC = () => {
             className="sf-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold"
             style={{
               backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent-primary)',
+              color: 'var(--accent-ink)',
             }}
           >
             <Palette className="h-3.5 w-3.5" />
@@ -314,7 +319,7 @@ export const SystemPage: React.FC = () => {
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-canvas)',
                         borderColor: active ? 'var(--accent-primary)' : 'var(--border-default)',
-                        color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                        color: active ? 'var(--accent-ink)' : 'var(--text-secondary)',
                       }}
                     >
                       {RADIUS_PRESETS[key].label}
@@ -344,7 +349,7 @@ export const SystemPage: React.FC = () => {
                         style={{
                           backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-canvas)',
                           borderColor: active ? 'var(--accent-primary)' : 'var(--border-default)',
-                          color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                          color: active ? 'var(--accent-ink)' : 'var(--text-secondary)',
                         }}
                       >
                         {DENSITY_PRESETS[key].label.split(' ')[0]}
@@ -368,7 +373,7 @@ export const SystemPage: React.FC = () => {
                     style={{
                       backgroundColor: theme === 'light' ? 'var(--accent-soft)' : 'var(--bg-canvas)',
                       borderColor: theme === 'light' ? 'var(--accent-primary)' : 'var(--border-default)',
-                      color: theme === 'light' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                      color: theme === 'light' ? 'var(--accent-ink)' : 'var(--text-secondary)',
                     }}
                   >
                     <Sun className="h-3.5 w-3.5" />
@@ -381,7 +386,7 @@ export const SystemPage: React.FC = () => {
                     style={{
                       backgroundColor: theme === 'dark' ? 'var(--accent-soft)' : 'var(--bg-canvas)',
                       borderColor: theme === 'dark' ? 'var(--accent-primary)' : 'var(--border-default)',
-                      color: theme === 'dark' ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                      color: theme === 'dark' ? 'var(--accent-ink)' : 'var(--text-secondary)',
                     }}
                   >
                     <Moon className="h-3.5 w-3.5" />
@@ -403,7 +408,7 @@ export const SystemPage: React.FC = () => {
           }}
         >
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-primary)' }} />
+            <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-ink)' }} />
             <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
               Живой калькулятор WCAG 2.1
             </h2>
@@ -536,6 +541,29 @@ export const SystemPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <section className="sf-card grid gap-6 border border-[var(--border-default)] bg-[var(--bg-surface)] md:grid-cols-2">
+        <div>
+          <h2 className="mb-3 font-bold">Типографика</h2>
+          {Object.entries(tokens.typeScale).map(([name, size]) => (
+            <div key={name} className="flex items-baseline justify-between gap-2">
+              <span style={{ fontSize: size }}>Обучение</span>
+              <code className="font-mono-kpi text-xs">{name} · {size}</code>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-3">
+          <h2 className="font-bold">Сетка и отступы</h2>
+          <p className="text-sm">Базовый шаг {tokens.spacing.unit}. Карточки витрины переходят в две колонки от {tokens.breakpoints.lg}.</p>
+          {[1, 2, 3, 4, 6, 8].map(step => (
+            <div key={step} className="flex items-center gap-3 text-xs">
+              <code className="w-10">× {step}</code>
+              <span className="h-3 rounded-sm bg-[var(--accent-primary)]" style={{width: 'calc(var(--spacing) * ' + step + ')'}} />
+            </div>
+          ))}
+          <p className="text-sm">Радиус и плотность карточек зависят от выбранных настроек.</p>
+        </div>
+      </section>
 
       {/* Component Showcase Grid */}
       <div className="space-y-4">
@@ -743,7 +771,7 @@ export const SystemPage: React.FC = () => {
                 className="sf-badge inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold"
                 style={{
                   backgroundColor: 'var(--accent-soft)',
-                  color: 'var(--accent-primary)',
+                  color: 'var(--accent-ink)',
                 }}
               >
                 <Sparkles className="h-3 w-3" />
@@ -841,7 +869,7 @@ export const SystemPage: React.FC = () => {
 </tr>`}
           >
             <div
-              className="flex items-center justify-between gap-3 border px-4 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-3 border px-4 py-2.5"
               style={{
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--bg-surface)',
@@ -878,7 +906,9 @@ export const SystemPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/45" onClick={() => setDemoModalOpen(false)} />
           <div
-            role="dialog"
+            ref={dialogRef}
+        tabIndex={-1}
+        role="dialog" aria-label="Пример диалогового окна"
             aria-modal="true"
             className="sf-card relative z-10 w-full max-w-md border"
             style={{
@@ -889,7 +919,7 @@ export const SystemPage: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4" style={{ color: 'var(--accent-primary)' }} />
+                <AlertCircle className="h-4 w-4" style={{ color: 'var(--accent-ink)' }} />
                 <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                   Превью модального окна
                 </h3>
@@ -919,6 +949,6 @@ export const SystemPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 };
